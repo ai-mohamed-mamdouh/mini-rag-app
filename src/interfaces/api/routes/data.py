@@ -1,12 +1,17 @@
 """API routes for file data operations."""
 
-from fastapi import APIRouter, Depends, UploadFile, status
+import aiofile
 from fastapi.responses import JSONResponse
-from src.helpers.settings import get_settings,Settings
+from fastapi import APIRouter, Depends, UploadFile, status
+
 from src.controllers import UploadController
 from src.controllers import ProjectController
-import aiofile
+from src.controllers import ProcessController
+
+from src.helpers.settings import get_settings,Settings
 from src.helpers.response_messages import ResponseMessages
+from src.interfaces.api.routes.schemas.data import ProcessRequest
+
 
 data_router = APIRouter(
     prefix='/data'
@@ -16,9 +21,14 @@ data_router = APIRouter(
 def data_health() : 
     """Simple health check for the data route."""
     return {'message' : 'data route is running '}
+
+
 @data_router.post('/upload/{project_id}')
-async def upload(project_id : str, file : UploadFile,
-           settings : Settings = Depends(get_settings)) :
+async def upload_file(
+    project_id : str,
+    file : UploadFile,
+    settings : Settings = Depends(get_settings)
+    ) :
     """Upload a file for a project and save it with a unique name."""
 
     # Validate the incoming file before saving
@@ -53,3 +63,23 @@ async def upload(project_id : str, file : UploadFile,
             content= {'message' : str(e) }
         )
 
+@data_router.post('/process/{project_id}')
+def process_file(
+    project_id : str,
+    process_request : ProcessRequest ) :
+    """Process an uploaded file and return its content as plain text chunks."""
+
+    # Load the file contents as documents from the selected loader.
+    documents = ProcessController(project_id=project_id).get_file_content(filename=process_request.file_name)
+
+    # Split the documents into smaller, overlapping chunks.
+    split_docs = ProcessController(project_id=project_id).split_documents(
+        documents=documents,
+        chunk_size=process_request.chunk_size,
+        overlap_size=process_request.overlap_size
+    )
+
+    # Convert the processed chunks into plain string documents for easier use downstream.
+    string_documents = [doc.page_content for doc in split_docs if hasattr(doc, 'page_content')]
+
+    return string_documents

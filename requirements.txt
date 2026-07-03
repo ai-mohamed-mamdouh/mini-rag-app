@@ -4,3 +4,9 @@ pydantic_settings
 uvicorn[standard]
 python-dotenv
 aiofile
+langchain
+PyMuPDF
+langchain-community
+pypdf
+langchain-text-splitters
+pytest
