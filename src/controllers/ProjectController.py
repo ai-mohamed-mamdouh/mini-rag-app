@@ -1,7 +1,7 @@
-from src.controllers.BaseController import BaseController
 import os
 from pathlib import Path
 from uuid import uuid4
+from src.controllers.BaseController import BaseController
 
 class ProjectController(BaseController) :
     """Controller for project file directories and unique file naming."""
@@ -24,16 +24,16 @@ class ProjectController(BaseController) :
         project_files_dir.mkdir(parents=True, exist_ok=True)
 
         file_path = project_files_dir / filename
-        unique_name = None
+        unique_file_name = None
         
         while file_path.exists():
             stem = file_path.stem
             suffix = file_path.suffix
 
-            unique_name = f"{stem}_{uuid4().hex[:8]}{suffix}"
-            file_path = project_files_dir / unique_name
+            unique_file_name = f"{stem}_{uuid4().hex[:8]}{suffix}"
+            file_path = project_files_dir / unique_file_name
 
-        if unique_name is None:
-            unique_name = filename
+        if unique_file_name is None:
+            unique_file_name = filename
 
-        return str(file_path), unique_name
+        return str(file_path), unique_file_name

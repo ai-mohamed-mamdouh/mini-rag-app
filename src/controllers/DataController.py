@@ -1,5 +1,6 @@
-from src.controllers.BaseController import BaseController
 from fastapi import UploadFile
+
+from src.controllers.BaseController import BaseController
 from src.helpers import ResponseMessages
 
 class UploadController(BaseController) :

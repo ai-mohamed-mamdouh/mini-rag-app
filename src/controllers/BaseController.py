@@ -1,6 +1,7 @@
-from src.helpers.settings import get_settings
 import os
 from pathlib import Path
+
+from src.helpers.settings import get_settings
 
 class BaseController :
     """Base controller for shared setup.
