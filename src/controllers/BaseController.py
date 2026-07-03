@@ -3,6 +3,13 @@ import os
 from pathlib import Path
 
 class BaseController :
+    """Base controller for shared setup.
+
+    Loads common settings and ensures the app file storage folder exists.
+    Provides `self.settings`, `self.base_dir`, and `self.files_dir` for use in
+    subclasses.
+    """
+
     def __init__(self) :
         self.settings = get_settings()
 
