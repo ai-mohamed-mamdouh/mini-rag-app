@@ -8,6 +8,7 @@ class ProjectModel(BaseDataModel):
     
     def __init__(self, db_client: object) :
         super().__init__(db_client=db_client)
+
         self.project_collection = self.db_client[
             self.settings.MONGO_DB_NAME
         ][
@@ -18,9 +19,9 @@ class ProjectModel(BaseDataModel):
     async def insert_new_project(self, project_data: Project) -> Project:
         """Insert a new project into the database."""
 
-        project_dict = project_data.dict(by_alias=True)
+        project_dict = project_data.dict(by_alias=True, exclude_none=True)
         result = await self.project_collection.insert_one(project_dict)
-        project_data._id = result.inserted_id
+        project_data.id = str(result.inserted_id)
 
         return project_data
     

@@ -59,7 +59,7 @@ async def upload_file(
 
         return JSONResponse(
             content= {'message' : ResponseMessages.FILE_UPLOADED_SUCCESSFULLY.value}
-        ),file_path, unique_name, project.id
+        ),file_path, unique_name
 
     except Exception as e :
         # Return any file write error message

@@ -5,8 +5,7 @@ from pydantic import BaseModel, Field
 class Project(BaseModel):
     """Project model representing a project in the database."""
     
-    id: str | None = Field(default=None, alias="_id")
-    # x:Optional[ObjectId]
+    id: Optional[str] = Field(default=None, alias="_id")
     project_id : str = Field(..., description="Unique identifier for the project", min_length=1)
 
     class Config:
