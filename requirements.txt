@@ -10,3 +10,5 @@ langchain-community
 pypdf
 langchain-text-splitters
 pytest
+motor
+contextlib 

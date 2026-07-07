@@ -17,5 +17,9 @@ class Settings(BaseSettings):
     FILE_ALLOWED_SIZE : int
     FILE_CHUNK_SIZE : int
 
+    # Database
+    MONGO_URI : str
+    MONGO_DB_NAME : str
+
 def get_settings () :
      return Settings()

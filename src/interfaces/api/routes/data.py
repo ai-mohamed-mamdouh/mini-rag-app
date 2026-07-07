@@ -2,7 +2,7 @@
 
 import aiofile
 from fastapi.responses import JSONResponse
-from fastapi import APIRouter, Depends, UploadFile, status
+from fastapi import APIRouter, Depends, UploadFile, status, Request
 
 from src.controllers import UploadController
 from src.controllers import ProjectController
@@ -11,7 +11,7 @@ from src.controllers import ProcessController
 from src.helpers.settings import get_settings,Settings
 from src.helpers.response_messages import ResponseMessages
 from src.interfaces.api.routes.schemas.data import ProcessRequest
-
+from src.models.mongo_db.db_controllers.projectModel import ProjectModel
 
 data_router = APIRouter(
     prefix='/data'
@@ -25,11 +25,15 @@ def data_health() :
 
 @data_router.post('/upload/{project_id}')
 async def upload_file(
+    request : Request,
     project_id : str,
     file : UploadFile,
     settings : Settings = Depends(get_settings)
     ) :
     """Upload a file for a project and save it with a unique name."""
+    project_model = ProjectModel(db_client=request.app.state.mongo_client)
+
+    project = await project_model.get_or_insert_new_project(project_id=project_id)
 
     # Validate the incoming file before saving
     is_valid, message = UploadController().validate_upload_file(file=file)
@@ -55,8 +59,8 @@ async def upload_file(
 
         return JSONResponse(
             content= {'message' : ResponseMessages.FILE_UPLOADED_SUCCESSFULLY.value}
-        ),file_path, unique_name
-    
+        ),file_path, unique_name, project.id
+
     except Exception as e :
         # Return any file write error message
         return JSONResponse(
