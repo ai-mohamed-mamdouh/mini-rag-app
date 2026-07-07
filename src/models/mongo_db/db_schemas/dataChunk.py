@@ -5,7 +5,6 @@ from typing import Optional
 class DataChunk(BaseModel):
     """DataChunk model representing a chunk of data in the database."""
     
-    # _id: ObjectId = Field(default_factory=ObjectId, alias="_id")
     id: Optional[str] = Field(default=None, alias="_id")
     chunk_project_id: str = Field(..., description="Identifier for the associated project", min_length=1)
 

@@ -1,6 +1,6 @@
 """API routes for file data operations."""
-
 import aiofile
+from annotated_types import doc
 from fastapi.responses import JSONResponse
 from fastapi import APIRouter, Depends, UploadFile, status, Request
 
@@ -11,7 +11,9 @@ from src.controllers import ProcessController
 from src.helpers.settings import get_settings,Settings
 from src.helpers.response_messages import ResponseMessages
 from src.interfaces.api.routes.schemas.data import ProcessRequest
+from src.models.mongo_db.db_controllers.chunkModel import DataChunkModel
 from src.models.mongo_db.db_controllers.projectModel import ProjectModel
+from src.models.mongo_db.db_schemas.dataChunk import DataChunk
 
 data_router = APIRouter(
     prefix='/data'
@@ -31,8 +33,9 @@ async def upload_file(
     settings : Settings = Depends(get_settings)
     ) :
     """Upload a file for a project and save it with a unique name."""
-    project_model = ProjectModel(db_client=request.app.state.mongo_client)
 
+    # Get Or create the project in the database
+    project_model = ProjectModel(db_client=request.app.state.mongo_client)
     project = await project_model.get_or_insert_new_project(project_id=project_id)
 
     # Validate the incoming file before saving
@@ -68,10 +71,13 @@ async def upload_file(
         )
 
 @data_router.post('/process/{project_id}')
-def process_file(
+async def process_file(
+    request : Request,
     project_id : str,
     process_request : ProcessRequest ) :
     """Process an uploaded file and return its content as plain text chunks."""
+
+    chunk_model = DataChunkModel(db_client=request.app.state.mongo_client)
 
     # Load the file contents as documents from the selected loader.
     documents = ProcessController(project_id=project_id).get_file_content(filename=process_request.file_name)
@@ -83,7 +89,22 @@ def process_file(
         overlap_size=process_request.overlap_size
     )
 
-    # Convert the processed chunks into plain string documents for easier use downstream.
-    string_documents = [doc.page_content for doc in split_docs if hasattr(doc, 'page_content')]
+    # Create DataChunk instances for each split document and prepare them for insertion into the database.
+    chunks = [
+        DataChunk(
+            chunk_project_id=project_id,
+            chunk_order=str(i),
+            chunk_text_content=chunk.page_content,
+            chunk_metadata=chunk.metadata
+        ) for i, chunk in enumerate(split_docs)
+    ]
 
-    return string_documents
+
+    if process_request.do_reset :
+        _ = await chunk_model.delete_chunks_by_project_id(project_id=project_id)
+        
+    chunk_count = await chunk_model.insert_many_chunks(chunks=chunks)
+
+    return JSONResponse(
+        content={'message': f'Added {chunk_count} data chunks for project {project_id} , reset = {process_request.do_reset}'}
+    )
