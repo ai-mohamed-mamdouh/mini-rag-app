@@ -30,7 +30,7 @@ class DataChunkModel(BaseDataModel):
             existing_collections = await self.database.list_collection_names()
 
             if collection_name not in existing_collections:
-                await self.db_client.create_collection(collection_name)
+                await self.database.create_collection(collection_name)
 
             indexes = DataChunk.get_index()
             for index in indexes:

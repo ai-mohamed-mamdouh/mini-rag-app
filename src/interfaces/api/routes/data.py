@@ -1,4 +1,5 @@
 """API routes for file data operations."""
+import os
 import aiofile
 from annotated_types import doc
 from fastapi.responses import JSONResponse
@@ -12,8 +13,10 @@ from src.helpers.settings import get_settings,Settings
 from src.helpers.response_messages import ResponseMessages
 from src.interfaces.api.routes.schemas.data import ProcessRequest
 from src.models.mongo_db.db_schemas.dataChunk import DataChunk
+from src.models.mongo_db.db_schemas.asset import Asset
 from src.models.mongo_db.db_controllers.projectModel import ProjectModel
 from src.models.mongo_db.db_controllers.chunkModel import DataChunkModel
+from src.models.mongo_db.db_controllers.assetModel import AssetModel
 
 data_router = APIRouter(
     prefix='/data'
@@ -56,14 +59,22 @@ async def upload_file(
         project_files_dir=project_files_dir,
          filename=file.filename)
     
+    asset_model = await AssetModel.create_instance(db_client=request.app.state.mongo_client)
+    
     try :
         async with aiofile.async_open(file_path, 'wb') as f:
             while chunk := await file.read(get_settings().FILE_CHUNK_SIZE) :
                 await f.write(chunk)
-
+            asset_data = Asset(
+                asset_project_id=project_id,
+                asset_name=unique_name,
+                asset_size=os.path.getsize(file_path)
+            )
+            asset_record = await asset_model.insert_new_asset(asset_data)
+                
         return JSONResponse(
             content= {'message' : ResponseMessages.FILE_UPLOADED_SUCCESSFULLY.value}
-        ),file_path, unique_name
+        ),file_path, asset_record.id
 
     except Exception as e :
         # Return any file write error message

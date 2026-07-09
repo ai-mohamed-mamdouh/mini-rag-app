@@ -15,7 +15,7 @@ class ProjectModel(BaseDataModel):
         ][
             dataBaseEnum.MONGO_PROJECT_COLLECTION.value
         ]
-        
+
     @classmethod
     async def create_instance(cls, db_client):
         instance = cls(db_client)
@@ -29,7 +29,7 @@ class ProjectModel(BaseDataModel):
         existing_collections = await self.database.list_collection_names()
 
         if collection_name not in existing_collections:
-            await self.db_client.create_collection(collection_name)
+            await self.database.create_collection(collection_name)
 
         indexes = Project.get_index()
         for index in indexes:
