@@ -1,6 +1,6 @@
 from bson import ObjectId
-from pydantic import BaseModel, Field
 from typing import Optional
+from pydantic import BaseModel, Field
 
 class DataChunk(BaseModel):
     """DataChunk model representing a chunk of data in the database."""
@@ -16,3 +16,14 @@ class DataChunk(BaseModel):
         allow_population_by_field_name = True
         arbitrary_types_allowed = True
         json_encoders = {ObjectId: str}
+
+    @classmethod
+    def get_index(cls):
+        """Return the index for the chunk_project_id and chunk_order fields."""
+        return [
+            {
+                "keys": [("chunk_project_id", 1)],
+                "name": "chunk_project_id_index_1",
+                "unique": False
+            }
+        ]

@@ -11,9 +11,9 @@ from src.controllers import ProcessController
 from src.helpers.settings import get_settings,Settings
 from src.helpers.response_messages import ResponseMessages
 from src.interfaces.api.routes.schemas.data import ProcessRequest
-from src.models.mongo_db.db_controllers.chunkModel import DataChunkModel
-from src.models.mongo_db.db_controllers.projectModel import ProjectModel
 from src.models.mongo_db.db_schemas.dataChunk import DataChunk
+from src.models.mongo_db.db_controllers.projectModel import ProjectModel
+from src.models.mongo_db.db_controllers.chunkModel import DataChunkModel
 
 data_router = APIRouter(
     prefix='/data'
@@ -34,9 +34,6 @@ async def upload_file(
     ) :
     """Upload a file for a project and save it with a unique name."""
 
-    # Get Or create the project in the database
-    project_model = ProjectModel(db_client=request.app.state.mongo_client)
-    project = await project_model.get_or_insert_new_project(project_id=project_id)
 
     # Validate the incoming file before saving
     is_valid, message = UploadController().validate_upload_file(file=file)
@@ -46,6 +43,10 @@ async def upload_file(
             status_code=status.HTTP_400_BAD_REQUEST,
             content={'message' : message}
         )
+    
+    # Get Or create the project in the database
+    project_model = await ProjectModel.create_instance(db_client=request.app.state.mongo_client)
+    project = await project_model.get_or_insert_new_project(project_id=project_id)
 
     project_controller = ProjectController()
     project_files_dir = project_controller.get_project_path(project_id)
@@ -77,7 +78,6 @@ async def process_file(
     process_request : ProcessRequest ) :
     """Process an uploaded file and return its content as plain text chunks."""
 
-    chunk_model = DataChunkModel(db_client=request.app.state.mongo_client)
 
     # Load the file contents as documents from the selected loader.
     documents = ProcessController(project_id=project_id).get_file_content(filename=process_request.file_name)
@@ -100,6 +100,7 @@ async def process_file(
     ]
 
 
+    chunk_model = await DataChunkModel.create_instance(db_client=request.app.state.mongo_client)
     if process_request.do_reset :
         _ = await chunk_model.delete_chunks_by_project_id(project_id=project_id)
         

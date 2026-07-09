@@ -1,21 +1,45 @@
-from  .baseDataModel import BaseDataModel
-from src.models.mongo_db.db_schemas.dataChunk import DataChunk
 from bson import ObjectId
 from pymongo import InsertOne
+from  .baseDataModel import BaseDataModel
 from src.models.enums.dataBaseEnum import dataBaseEnum
+from src.models.mongo_db.db_schemas.dataChunk import DataChunk
 
 class DataChunkModel(BaseDataModel):
     """DataChunkModel class for managing data chunks in the database."""
     
     def __init__(self, db_client: object) :
         super().__init__(db_client=db_client)
-
+        self.database = self.db_client[self.settings.MONGO_DB_NAME]
         self.data_chunk_collection = self.db_client[
             self.settings.MONGO_DB_NAME
         ][
             dataBaseEnum.MONGO_CHUNK_COLLECTION.value
         ]
-    
+
+
+    @classmethod
+    async def create_instance(cls, db_client):
+        instance = cls(db_client)
+        await instance.init_collections()
+        return instance
+
+    async def init_collections(self):
+            """Initialize the project collection with indexes."""
+
+            collection_name = dataBaseEnum.MONGO_CHUNK_COLLECTION.value
+            existing_collections = await self.database.list_collection_names()
+
+            if collection_name not in existing_collections:
+                await self.db_client.create_collection(collection_name)
+
+            indexes = DataChunk.get_index()
+            for index in indexes:
+                await self.data_chunk_collection.create_index(
+                    index["keys"],
+                    name=index["name"],
+                    unique=index.get("unique", False),
+                )
+
     async def insert_new_data_chunk(self, data_chunk: DataChunk) -> DataChunk:
         """Insert a new data chunk into the database."""
         

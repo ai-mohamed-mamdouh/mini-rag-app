@@ -1,19 +1,43 @@
+from pymongo import IndexModel
 from pydantic import BaseModel, Field
-from src.models.mongo_db.db_controllers.baseDataModel import BaseDataModel
-from src.models.mongo_db.db_schemas.project import Project
 from src.models.enums.dataBaseEnum import dataBaseEnum
+from src.models.mongo_db.db_schemas.project import Project
+from src.models.mongo_db.db_controllers.baseDataModel import BaseDataModel
 
 class ProjectModel(BaseDataModel):
     """ProjectModel class for managing project data in the database."""
     
     def __init__(self, db_client: object) :
         super().__init__(db_client=db_client)
-
+        self.database = self.db_client[self.settings.MONGO_DB_NAME]
         self.project_collection = self.db_client[
             self.settings.MONGO_DB_NAME
         ][
             dataBaseEnum.MONGO_PROJECT_COLLECTION.value
         ]
+        
+    @classmethod
+    async def create_instance(cls, db_client):
+        instance = cls(db_client)
+        await instance.init_collections()
+        return instance
+
+    async def init_collections(self):
+        """Initialize the project collection with indexes."""
+
+        collection_name = dataBaseEnum.MONGO_PROJECT_COLLECTION.value
+        existing_collections = await self.database.list_collection_names()
+
+        if collection_name not in existing_collections:
+            await self.db_client.create_collection(collection_name)
+
+        indexes = Project.get_index()
+        for index in indexes:
+            await self.project_collection.create_index(
+                index["keys"],
+                name=index["name"],
+                unique=index.get("unique", False),
+            )
 
     # Method to create a new project in the database
     async def insert_new_project(self, project_data: Project) -> Project:
